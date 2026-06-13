@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HisWalk - 역사 산책</title>
+  
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+  
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  
+  <!-- Leaflet.js Map CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- App Container -->
+  <div id="app">
+    
+    <!-- 1. AUTH SCREEN (Login / Signup) -->
+    <div id="screen-auth" class="screen active">
+      <div class="auth-card">
+        <div class="auth-logo">
+          <div class="logo-icon"><i class="fa-solid fa-gopuran"></i></div>
+          <h1>HisWalk</h1>
+          <p>역사 산책, 당신의 한 걸음이 역사가 됩니다.</p>
+        </div>
+        
+        <!-- Login Form -->
+        <form id="form-login" class="auth-form active">
+          <h2>로그인</h2>
+          <div class="input-group">
+            <label for="login-id"><i class="fa-solid fa-user"></i></label>
+            <input type="text" id="login-id" placeholder="아이디를 입력하세요" required autocomplete="username">
+          </div>
+          <div class="input-group">
+            <label for="login-pw"><i class="fa-solid fa-lock"></i></label>
+            <input type="password" id="login-pw" placeholder="비밀번호를 입력하세요" required autocomplete="current-password">
+          </div>
+          <div class="form-error" id="login-error"></div>
+          <button type="submit" class="btn btn-primary btn-block">로그인</button>
+          <div class="auth-switch">
+            계정이 없으신가요? <a href="#" id="go-to-signup">회원가입</a>
+          </div>
+        </form>
+        
+        <!-- Signup Form -->
+        <form id="form-signup" class="auth-form">
+          <h2>회원가입</h2>
+          <div class="input-group">
+            <label for="signup-name"><i class="fa-solid fa-id-card"></i></label>
+            <input type="text" id="signup-name" placeholder="이름을 입력하세요" required>
+          </div>
+          <div class="input-group">
+            <label for="signup-id"><i class="fa-solid fa-user"></i></label>
+            <input type="text" id="signup-id" placeholder="아이디를 입력하세요" required autocomplete="username">
+          </div>
+          <div class="input-group">
+            <label for="signup-pw"><i class="fa-solid fa-lock"></i></label>
+            <input type="password" id="signup-pw" placeholder="비밀번호 (6자 이상)" required autocomplete="new-password">
+          </div>
+          <div class="input-group">
+            <label for="signup-pw-confirm"><i class="fa-solid fa-circle-check"></i></label>
+            <input type="password" id="signup-pw-confirm" placeholder="비밀번호 확인" required autocomplete="new-password">
+          </div>
+          <div class="form-error" id="signup-error"></div>
+          <button type="submit" class="btn btn-primary btn-block">가입하기</button>
+          <div class="auth-switch">
+            이미 계정이 있으신가요? <a href="#" id="go-to-login">로그인</a>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- MAIN APP STRUCTURE (Logged-in users) -->
+    <div id="main-layout" class="layout-hidden">
+      
+      <!-- Top Header -->
+      <header class="app-header">
+        <div class="header-left">
+          <div class="logo">
+            <i class="fa-solid fa-gopuran"></i>
+            <span>HisWalk</span>
+          </div>
+        </div>
+        <div class="header-right">
+          <!-- Notification & User info -->
+          <div class="user-badge" id="header-user-badge">
+            <i class="fa-solid fa-medal"></i>
+            <span id="user-points-display" class="points">0P</span>
+          </div>
+          <div class="profile-dropdown">
+            <button class="profile-btn" id="btn-profile-toggle">
+              <i class="fa-solid fa-user-circle"></i>
+              <span id="user-name-display">사용자</span>
+            </button>
+            <div class="dropdown-menu" id="profile-dropdown-menu">
+              <a href="#" id="btn-logout"><i class="fa-solid fa-sign-out-alt"></i> 로그아웃</a>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Screen Container -->
+      <main class="content-area">
+        
+        <!-- 2. HOME SCREEN (Map & List) -->
+        <section id="screen-home" class="app-screen">
+          <div class="home-container">
+            <!-- Map Container Area -->
+            <div class="map-wrapper">
+              <div id="map"></div>
+              
+              <!-- Location Simulation floating panel -->
+              <div class="map-controls">
+                <div class="control-group">
+                  <span class="control-title">GPS 위치 설정</span>
+                  <div class="toggle-switch">
+                    <input type="checkbox" id="gps-simulation-toggle" checked>
+                    <label for="gps-simulation-toggle">
+                      <span class="toggle-label-sim">가상 서울</span>
+                      <span class="toggle-label-real">실제 GPS</span>
+                      <span class="toggle-slider"></span>
+                    </label>
+                  </div>
+                </div>
+                
+                <div class="control-group">
+                  <div class="radius-header">
+                    <span class="control-title">주변 검색 반경</span>
+                    <span id="radius-val" class="radius-value">1.5 km</span>
+                  </div>
+                  <input type="range" id="search-radius" min="500" max="5000" step="500" value="1500" class="range-slider">
+                </div>
+              </div>
+            </div>
+
+            <!-- Sidebar / Content List Panel -->
+            <div class="list-sidebar">
+              <div class="sidebar-header">
+                <h2>내 주변 문화재</h2>
+                <div class="search-box">
+                  <input type="text" id="search-heritage" placeholder="문화재 명칭 또는 지역 검색...">
+                  <button id="btn-search-clear"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+              </div>
+              
+              <!-- Heritage cards list -->
+              <div class="heritage-list" id="heritage-list-container">
+                <!-- Dynamic Content via app.js -->
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. EXPLORE SCREEN (Full List & Dictionary) -->
+        <section id="screen-explore" class="app-screen" style="display:none;">
+          <div class="explore-container">
+            <div class="section-title-bar">
+              <h2>역사 탐방 도감</h2>
+              <p>서울의 눈부신 역사 유적지 사양을 한눈에 살펴보세요.</p>
+            </div>
+            
+            <div class="explore-filters">
+              <button class="filter-tab active" data-type="all">전체</button>
+              <button class="filter-tab" data-type="궁궐">궁궐</button>
+              <button class="filter-tab" data-type="성문">성문</button>
+              <button class="filter-tab" data-type="묘당">묘당</button>
+            </div>
+            
+            <div class="explore-grid" id="explore-grid-container">
+              <!-- Dynamic Cards -->
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. DETAIL SCREEN (Cultural Heritage Details) -->
+        <section id="screen-detail" class="app-screen" style="display:none;">
+          <div class="detail-container">
+            <button class="btn-back" id="btn-detail-back">
+              <i class="fa-solid fa-arrow-left"></i> 목록으로 돌아가기
+            </button>
+            
+            <div class="detail-layout">
+              <div class="detail-visual">
+                <div class="detail-img-container">
+                  <img id="detail-image" src="" alt="문화재 이미지">
+                  <div class="detail-type-badge" id="detail-type">궁궐</div>
+                </div>
+                <div class="mini-map-container">
+                  <h3>지도 위치</h3>
+                  <div id="detail-mini-map"></div>
+                </div>
+              </div>
+              
+              <div class="detail-info">
+                <h1 id="detail-name">경복궁</h1>
+                <div class="detail-meta">
+                  <span id="detail-designated"><i class="fa-solid fa-bookmark"></i> 사적 제117호</span>
+                  <span id="detail-distance"><i class="fa-solid fa-location-dot"></i> 내 위치로부터 1.2km</span>
+                </div>
+                <div class="detail-address-box">
+                  <i class="fa-solid fa-map-marked-alt"></i> <span id="detail-address">주소 정보</span>
+                </div>
+                
+                <div class="detail-desc-box">
+                  <h3>문화재 상세 설명</h3>
+                  <p id="detail-desc">상세 설명이 여기에 로드됩니다.</p>
+                </div>
+                
+                <!-- Action panel -->
+                <div class="detail-actions">
+                  <div class="status-panel">
+                    <div class="status-item" id="status-visited">
+                      <i class="fa-solid fa-circle-check"></i>
+                      <span>방문 미인증</span>
+                    </div>
+                    <div class="status-item" id="status-quizzed">
+                      <i class="fa-solid fa-award"></i>
+                      <span>역사 퀴즈 미완료</span>
+                    </div>
+                  </div>
+                  
+                  <div class="action-buttons">
+                    <button class="btn btn-secondary" id="btn-detail-auth">
+                      <i class="fa-solid fa-qrcode"></i> 방문 인증하기 (+50P)
+                    </button>
+                    <button class="btn btn-accent" id="btn-detail-quiz">
+                      <i class="fa-solid fa-lightbulb"></i> 역사 퀴즈 풀기 (+10P)
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. QUIZ SCREEN (Multiple Choice History Quiz) -->
+        <section id="screen-quiz" class="app-screen" style="display:none;">
+          <div class="quiz-container">
+            <div class="quiz-header">
+              <button class="btn-quiz-exit" id="btn-quiz-exit"><i class="fa-solid fa-xmark"></i></button>
+              <div class="quiz-progress-bar">
+                <div class="quiz-progress-fill" id="quiz-progress-fill" style="width: 0%;"></div>
+              </div>
+              <span class="quiz-steps" id="quiz-step-text">문제 1 / 2</span>
+            </div>
+            
+            <div class="quiz-card" id="quiz-card-panel">
+              <div class="quiz-subject" id="quiz-heritage-subject">덕수궁 역사 퀴즈</div>
+              <h2 class="quiz-question" id="quiz-question-text">여기에 퀴즈 질문이 들어갑니다.</h2>
+              
+              <div class="quiz-options" id="quiz-options-container">
+                <!-- 4 choice buttons -->
+              </div>
+              
+              <!-- Quiz Feedback (Hidden initially) -->
+              <div class="quiz-feedback-box" id="quiz-feedback-panel" style="display:none;">
+                <div class="feedback-icon" id="feedback-icon-indicator">
+                  <i class="fa-solid fa-circle-check"></i>
+                </div>
+                <div class="feedback-text">
+                  <h3 id="feedback-title">정답입니다!</h3>
+                  <p id="feedback-explanation">정답 해설이 제공되는 영역입니다.</p>
+                </div>
+                <button class="btn btn-primary" id="btn-quiz-next">다음 문제 <i class="fa-solid fa-chevron-right"></i></button>
+              </div>
+            </div>
+            
+            <!-- Quiz Results Overlay / Panel (Hidden initially) -->
+            <div class="quiz-result-panel" id="quiz-result-panel" style="display:none;">
+              <div class="result-trophy"><i class="fa-solid fa-trophy animate-bounce"></i></div>
+              <h2>퀴즈 탐방 완료!</h2>
+              <p class="result-subtitle" id="quiz-result-subtitle">덕수궁에 대해 훌륭하게 학습하셨습니다.</p>
+              
+              <div class="result-stats">
+                <div class="stat-box">
+                  <span class="stat-label">맞힌 문제</span>
+                  <span class="stat-val" id="result-score">2 / 2</span>
+                </div>
+                <div class="stat-box">
+                  <span class="stat-label">획득 포인트</span>
+                  <span class="stat-val text-gold" id="result-points">+20 P</span>
+                </div>
+              </div>
+              
+              <button class="btn btn-primary btn-block" id="btn-quiz-finish">문화재 목록으로 돌아가기</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 6. MYPAGE SCREEN (History & Timeline & Leaderboard) -->
+        <section id="screen-mypage" class="app-screen" style="display:none;">
+          <div class="mypage-container">
+            
+            <!-- User stats cards -->
+            <div class="user-profile-card">
+              <div class="profile-avatar"><i class="fa-solid fa-user-ninja"></i></div>
+              <div class="profile-details">
+                <h2 id="mypage-user-name">홍길동</h2>
+                <div class="badges-row" id="mypage-user-badges">
+                  <span class="badge badge-novice">초보 탐방가</span>
+                </div>
+              </div>
+              <div class="profile-points-card">
+                <span class="points-label">누적 획득 점수</span>
+                <span class="points-val" id="mypage-points">120 P</span>
+              </div>
+            </div>
+
+            <div class="mypage-layout-grid">
+              
+              <!-- Tab column 1: Visit History & Achievements -->
+              <div class="mypage-column">
+                <div class="column-card">
+                  <h3 class="column-title"><i class="fa-solid fa-route"></i> 나의 역사 산책 기록</h3>
+                  <div class="timeline" id="visit-timeline">
+                    <!-- Dynamic timeline logs -->
+                    <div class="timeline-empty" id="timeline-empty-msg">
+                      <i class="fa-solid fa-map-location-dot"></i>
+                      <p>아직 탐방을 완료한 문화재가 없습니다.<br>지도에서 주변 문화재를 발견하고 방문 인증을 진행해 보세요!</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              
+              <!-- Tab column 2: Leaderboard (Ranking Board) -->
+              <div class="mypage-column">
+                <div class="column-card">
+                  <h3 class="column-title"><i class="fa-solid fa-crown text-gold"></i> 명예의 전당 (실시간 랭킹)</h3>
+                  <p class="card-subtitle">모든 HisWalk 유저들과 누적 점수로 순위를 겨룹니다.</p>
+                  
+                  <div class="leaderboard" id="leaderboard-container">
+                    <!-- Dynamic ranking items -->
+                  </div>
+                </div>
+              </div>
+              
+            </div>
+          </div>
+        </section>
+
+      </main>
+
+      <!-- Bottom Nav Navigation Bar -->
+      <nav class="bottom-nav">
+        <button class="nav-item active" data-screen="home">
+          <i class="fa-solid fa-map-marked-alt"></i>
+          <span>홈</span>
+        </button>
+        <button class="nav-item" data-screen="explore">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <span>탐험</span>
+        </button>
+        <button class="nav-item" data-screen="mypage">
+          <i class="fa-solid fa-clock-rotate-left"></i>
+          <span>기록</span>
+        </button>
+        <button class="nav-item" data-screen="mypage" data-tab="ranking">
+          <i class="fa-solid fa-trophy"></i>
+          <span>랭킹</span>
+        </button>
+        <button class="nav-item" data-screen="mypage">
+          <i class="fa-solid fa-user"></i>
+          <span>마이페이지</span>
+        </button>
+      </nav>
+
+    </div> <!-- /#main-layout -->
+
+    <!-- VISIT AUTH SCANNER OVERLAY -->
+    <div id="auth-scanner-overlay" class="overlay" style="display: none;">
+      <div class="scanner-dialog">
+        <button class="btn-close-overlay" id="btn-close-scanner"><i class="fa-solid fa-xmark"></i></button>
+        <h2>현장 방문 인증</h2>
+        <p class="scanner-subtitle" id="scanner-heritage-name">덕수궁</p>
+        
+        <!-- Scanner simulator viewport -->
+        <div class="scanner-viewport">
+          <div class="scan-laser"></div>
+          <div class="scanner-cam-placeholder">
+            <i class="fa-solid fa-camera fa-3x"></i>
+            <span>스마트폰 카메라 구동 중...</span>
+          </div>
+          <!-- Upload selection option for PC -->
+          <div class="file-upload-mock">
+            <label for="mock-photo-upload" class="btn btn-secondary btn-sm">
+              <i class="fa-solid fa-image"></i> 현장 사진 첨부하기
+            </label>
+            <input type="file" id="mock-photo-upload" accept="image/*" style="display: none;">
+          </div>
+        </div>
+        
+        <div class="scanner-actions">
+          <button class="btn btn-accent btn-block" id="btn-trigger-scan">
+            <i class="fa-solid fa-qrcode"></i> QR 코드 스캔 시뮬레이션
+          </button>
+          <div class="scanner-status" id="scanner-status-text">현장에서 QR코드나 안내판 사진을 촬영하세요.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- VISIT AUTH SUCCESS CONFETTI CELEBRATION OVERLAY -->
+    <div id="celebration-overlay" class="overlay flex-center" style="display: none;">
+      <div class="celebration-card animate-scale-up">
+        <div class="badge-ring">
+          <i class="fa-solid fa-circle-check fa-4x text-gold"></i>
+        </div>
+        <h2>방문 인증 성공!</h2>
+        <p class="celebration-desc" id="celebration-message">경복궁 탐방이 완료되었습니다.</p>
+        
+        <div class="point-badge">
+          <span class="plus-sign">+</span>
+          <span class="point-num">50</span>
+          <span class="point-unit">Points</span>
+        </div>
+        
+        <button class="btn btn-primary" id="btn-celebration-close">확인</button>
+      </div>
+    </div>
+
+  </div> <!-- /#app -->
+
+  <!-- Leaflet.js Map Library -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  
+  <!-- App JS & Scripts -->
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
